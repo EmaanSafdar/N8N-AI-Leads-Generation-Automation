@@ -50,12 +50,4 @@ n8n, Apify (`poidata/google-maps-email-extractor`), Google Gemini 2.5 Flash, Goo
 | `sheet-templates/` | Column headers and sample campaigns |
 | `docs/SETUP.md` | Setup steps |
 
-## Known limitations and next steps
 
-- Duplicates are not checked across runs. Next step: look up the email in the `Leads` sheet before generating.
-- If a campaign returns no usable lead, the loop stops there. Next step: route the empty case back to the loop.
-- A failed Gemini call can still log a row and create a draft with an empty body. Next step: check the body before drafting.
-- The website is not passed to the child workflow, so it is missing from the prompt and the Leads sheet. Next step: map it in the Execute Workflow node.
-- Lead fields are not re-attached after the Gemini step, so the code that fills in the business name falls back to a generic value. Next step: merge the trigger data back in.
-- Apify search is set to country `us`. Next step: make country a campaign column.
-- Cold outreach is regulated (for example CAN-SPAM). Add sender identity and an opt-out line before sending.
