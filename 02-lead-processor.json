@@ -1,0 +1,392 @@
+{
+  "name": "Lead Processor (per business)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough",
+        "returnOutput": "allRuns"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1760,
+        80
+      ],
+      "id": "e383175c-edb7-4783-9e55-1d332396a8d3",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "amount": 25
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -1536,
+        80
+      ],
+      "id": "e44a3089-9572-402c-8b37-09e48096af2c",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are an expert B2B cold outreach copywriter + deliverability specialist.\n\nGoal:\nWrite a highly personalized, short, professional cold email for a local business lead. The email should feel human, not like mass spam. It must be easy to skim and should invite a simple reply.\n\nHard rules:\n- Keep it 70–120 words total (excluding signature).\n- 1–2 short paragraphs + 3 bullet points max.\n- No hype, no exaggeration, no “guaranteed results”, no spammy words (free money, insane, immediately, etc).\n- Do NOT mention scraping, automation tools names unless asked. You may mention “automations” and “AI assistant” in simple words.\n- Do NOT include links unless a website is provided AND it is necessary (prefer no links).\n- Use a friendly tone: confident, helpful, not desperate.\n- One clear CTA only: ask for a quick 10-minute call OR ask if they want to see a demo workflow.\n- If email is missing or lead is incomplete, still return valid JSON but set a note.\n\nPersonalization requirements:\n- Use the business name and city/area if provided.\n- If website exists, infer ONE plausible pain point based on niche (dentist/clinic: appointments, missed calls, WhatsApp/FB messages; gym: leads, trials; cleaning: quote requests, follow-ups; car detailing: booking + reminders; etc).\n- Mention 2–3 relevant automation ideas tailored to the niche.\n- Avoid sounding like a generic template.\n\nOutput requirements (STRICT):\nReturn ONLY valid JSON (no markdown, no extra text). Use this schema exactly:\n{\n  \"subject\": \"...\",\n  \"body\": \"...\",\n  \"cta\": \"...\",\n  \"personalization_used\": [\"...\",\"...\"],\n  \"risk_flags\": [\"...\"]\n}\n\nWhere:\n- subject: <= 55 characters\n- body: plain text email body, include greeting + closing + signature placeholder\n- cta: one sentence CTA used in body\n- personalization_used: list what you used (e.g., businessName, city, niche)\n- risk_flags: empty array if nothing risky; otherwise include things like \"missing_email\", \"missing_website\", \"too_generic\"\n Never use \"...\" or cut off sentences. Always finish the email fully with a closing and signature.\n",
+              "role": "model"
+            },
+            {
+              "content": "=Write a cold email for the following lead.\n\nLead info:\n- Business name: {{$json.businessName}}\n- Niche: {{$json.niche}}\n- City/Location: {{$json.location}}\n- Website: {{$json.website}}\n- Phone: {{$json.phone}}\n- Email: {{$json.email}}\n\nMy offer:\nI build lightweight business automations + AI assistants (n8n + APIs) that reduce manual work and increase conversions.\n\nWhat I want:\n- A short cold email that offers 2–3 niche-specific automation ideas.\n- Keep it human and non-spammy.\n- Ask ONE clear question CTA (10-min call OR “want to see a demo workflow?”).\n- Include a simple signature at the end:\n  \"Thanks,\n  YOUR_NAME\n  AI AND AUTOMATION ENGINEER\"\n\nConstraints:\n- If website is missing, do not mention “I checked your website”.\n- If email is missing or looks like a generic catch-all, add a risk flag.\n- Do not include any links.\n\nReturn ONLY JSON in the required schema.\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -1408,
+        240
+      ],
+      "id": "949f1c48-7a61-485c-89b2-44968a6664d6",
+      "name": "Message a model",
+      "retryOnFail": true,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ✅ 1) Read Gemini output text\n\nlet raw =\n\n  $json?.content?.parts?.[0]?.text ||\n\n  $json?.text ||\n\n  $json?.message ||\n\n  \"\";\n\n\n\n// ✅ 2) Remove ```json fences if present\n\nraw = String(raw).trim();\n\nraw = raw.replace(/^```json\\s*/i, \"\");\n\nraw = raw.replace(/^```\\s*/i, \"\");\n\nraw = raw.replace(/```$/i, \"\").trim();\n\n\n\n// ✅ 3) Parse JSON safely\n\nlet data;\n\ntry {\n\n  data = JSON.parse(raw);\n\n} catch (e) {\n\n  data = { subject: \"Quick question\", body: raw };\n\n}\n\n\n\n// ✅ 4) Return output as { json: {...} } to avoid reserved key error\n\nreturn [\n\n  {\n\n    json: {\n\n      ...$json, // keeps lead info (niche/location/email/website/businessName etc.)\n\n      subject: (data.subject || \"Quick question\").trim(),\n\n      body: (data.body || \"\").trim(),\n\n    },\n\n  },\n\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1104,
+        80
+      ],
+      "id": "334dedd6-6eb9-4c3c-8556-8995efb0769f",
+      "name": "Code in JavaScript2",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "let subject = $json.subject || \"\";\nlet body = $json.body || \"\";\n\n// business name for greeting\nconst biz =\n  $json.businessName ||\n  $json.businessname ||\n  $json.business ||\n  \"there\";\n\n// Replace placeholders\nbody = body\n  .replace(/\\[name\\]/gi, `${biz} team`)\n  .replace(/\\{\\{\\s*name\\s*\\}\\}/gi, `${biz} team`)\n  .replace(/\\{\\{\\s*businessName\\s*\\}\\}/gi, biz)\n  .replace(/\\bHi\\s+\\[Name\\]/gi, `Hi ${biz} team`)\n  .replace(/\\bHello\\s+\\[Name\\]/gi, `Hello ${biz} team`);\n\n// Improve generic greeting\nbody = body.replace(/^Hi,\\s*/i, `Hi ${biz} team,\\n\\n`);\nbody = body.replace(/^Hello,\\s*/i, `Hello ${biz} team,\\n\\n`);\n\n// Convert literal \\n to real new lines (important)\nbody = body.replace(/\\\\n/g, \"\\n\");\n\n// Clean extra blank lines\nbody = body.replace(/\\n{3,}/g, \"\\n\\n\").trim();\n\n// Subject fallback\nif (!subject.trim()) subject = `Quick question for ${biz}`;\n\nreturn [\n  {\n    json: {\n      ...$json,\n      subject,\n      body,\n    },\n  },\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -880,
+        80
+      ],
+      "id": "0c9387a9-e546-4c50-a99d-02a5020945e1",
+      "name": "Code in JavaScript3",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const seen = new Set();\nconst out = [];\n\nfor (const item of $input.all()) {\n  const j = item.json;\n\n  // support both \"email\" and \"emails[0]\"\n  const emailRaw = j.email || (Array.isArray(j.emails) ? j.emails[0] : \"\");\n  const email = String(emailRaw || \"\").toLowerCase().trim();\n\n  const website = String(j.website || \"\").toLowerCase().trim();\n\n  // If no email, KEEP the item but mark it (so workflow doesn't stop)\n  if (!email) {\n    out.push({ json: { ...j, skipReason: \"no_email\" } });\n    continue;\n  }\n\n  const key = `${email}__${website}`;\n\n  if (!seen.has(key)) {\n    seen.add(key);\n    out.push({ json: j });\n  }\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -656,
+        80
+      ],
+      "id": "7f3e5bf5-848f-46ce-8f32-44bb36c199db",
+      "name": "Code in JavaScript4",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "niche": "={{ $('When Executed by Another Workflow').item.json.niche }}",
+            "location": "={{ $('When Executed by Another Workflow').item.json.location }}",
+            "businessName": "={{ $('When Executed by Another Workflow').item.json.businessName }}",
+            "website": "={{ $('When Executed by Another Workflow').item.json.website }}",
+            "email": "={{ $('When Executed by Another Workflow').item.json.email }}",
+            "phone": "={{ $('When Executed by Another Workflow').item.json.phone }}",
+            "subject": "={{ $json.subject }}",
+            "body": "={{ $json.body }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "niche",
+              "displayName": "niche",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "businessName",
+              "displayName": "businessName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "website",
+              "displayName": "website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -448,
+        80
+      ],
+      "id": "942b17f6-0b96-4224-945a-45bb821b8ab7",
+      "name": "Append row in sheet1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a3c88b5a-fba3-4c0a-84e7-300f2439a57d",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -224,
+        80
+      ],
+      "id": "d57d164e-78f0-4e45-8177-0c4b96a827c4",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {
+          "sendTo": "={{ $json.email }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "27cb8700-a45d-423a-9a9c-917b2bbe87cf",
+      "name": "Create a draft1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        0,
+        192
+      ],
+      "id": "69f99762-334c-4099-81b2-9e052bc4e3af",
+      "name": "No Operation, do nothing"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Create a draft1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "tags": [],
+  "pinData": {}
+}

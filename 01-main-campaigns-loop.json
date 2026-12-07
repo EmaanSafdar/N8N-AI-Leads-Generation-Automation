@@ -1,0 +1,461 @@
+{
+  "name": "Lead Generation - Main (Campaigns Loop)",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -960,
+        1376
+      ],
+      "id": "c1987a2e-5dd2-4375-a788-243d88fb5015",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        176,
+        1264
+      ],
+      "id": "e7976d4b-a765-434a-be83-a33cf6da12d4",
+      "name": "No Operation, do nothing1"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Compaigns"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -416,
+        1488
+      ],
+      "id": "2cce53ad-3b8b-494e-888b-3048175994d0",
+      "name": "Get row(s) in sheet1"
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "value": "P6aX8fj9ez1Gk8sUl",
+          "mode": "list",
+          "cachedResultName": "📩 Google Maps Email Extractor (poidata/google-maps-email-extractor)",
+          "cachedResultUrl": "https://console.apify.com/actors/P6aX8fj9ez1Gk8sUl/input"
+        },
+        "customBody": "={\n  \"country\": \"us\",\n  \"has_email\": true,\n  \"has_website\": true,\n  \"language\": \"en\",\n  \"location\": \"{{$json.location}}\",\n  \"social_enabled\": true,\n  \"tech_enabled\": false,\n  \"term\": [\"{{$json.keyword}}\"],\n  \"total\": 20,\n  \"radius\": 1,\n  \"totalAroundCoordinate\": 20,\n  \"min_rating\": \"0\",\n  \"min_reviews\": 0,\n  \"min_photos\": 0\n}"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        272,
+        1504
+      ],
+      "id": "e732b194-3057-4a27-af75-e1edf82b7e3e",
+      "name": "Run an Actor and get dataset",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "22ac73b2-03c4-4e10-919c-83dd6a8ec0b1",
+              "name": "email",
+              "value": "={{ $json.website_emails?.[0] || $json.uncertain_emails?.[0] || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "b9846aaa-6890-43e9-bf9e-fd090cc28f85",
+              "name": "website",
+              "value": "={{ $json.website }}",
+              "type": "string"
+            },
+            {
+              "id": "ed260dd0-5029-4ec2-99d2-156752987174",
+              "name": "businessName",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "4de01f59-e9fc-4221-b082-467630d9e28b",
+              "name": "phone",
+              "value": "={{ $json.phone }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        1536
+      ],
+      "id": "896d7759-fd3c-4113-ace3-9e012a7719f1",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ac3bd6d8-11e8-40da-b027-a2814fde66ae",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "dee6344e-b2bd-4e70-ba01-cf338c4ddaee",
+              "leftValue": "={{ $json.website }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        1536
+      ],
+      "id": "204512c9-8656-4122-b394-a27a019b248a",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        0,
+        1488
+      ],
+      "id": "4878d3a0-7ee8-412f-a086-656a3e6e1cf4",
+      "name": "loop one1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c2e410f1-ae77-49ce-9402-720cf2e7fd51",
+              "name": "niche",
+              "value": "={{ $('Get row(s) in sheet1').item.json.niche }}",
+              "type": "string"
+            },
+            {
+              "id": "9111e9f4-b3a4-4f6c-a52d-7c6c7c69b577",
+              "name": "location",
+              "value": "={{ $('Get row(s) in sheet1').item.json.location }}",
+              "type": "string"
+            },
+            {
+              "id": "a8bf9d79-9807-4718-964c-4b3f2684db6c",
+              "name": "keyword",
+              "value": "={{ $('Get row(s) in sheet1').item.json.keyword }}",
+              "type": "string"
+            },
+            {
+              "id": "89ec4cd9-8355-412f-a8ca-4c540113c766",
+              "name": "email",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "3917ba3f-ae65-41b8-8d6a-d87f933a01e1",
+              "name": "businessName",
+              "value": "={{ $json.businessName }}",
+              "type": "string"
+            },
+            {
+              "id": "dfae8b5d-4b96-4258-90d3-5102a0267e74",
+              "name": "phone",
+              "value": "={{ $json.phone }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        1536
+      ],
+      "id": "813d143e-9cfd-49be-9762-1a0204639b2e",
+      "name": "Edit Fields4"
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        1440
+      ],
+      "id": "0dad4060-91ca-41a8-a991-adff183b3254",
+      "name": "Limit1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_CHILD_WORKFLOW_ID"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "niche": "={{ $json.niche }}",
+            "location": "={{ $json.location }}",
+            "keyword": "={{ $json.keyword }}",
+            "email": "={{ $json.email }}",
+            "phone": "={{ $json.phone }}",
+            "businessName": "={{ $json.businessName }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "niche",
+              "displayName": "niche",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "keyword",
+              "displayName": "keyword",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "website",
+              "displayName": "website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": true
+            },
+            {
+              "id": "businessName",
+              "displayName": "businessName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1760,
+        1568
+      ],
+      "id": "d6d04a6f-dfbd-4775-b574-20707ac2b36b",
+      "name": "Call 'Lead Processor (per business)'"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "loop one1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run an Actor and get dataset": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "loop one1": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run an Actor and get dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields4": {
+      "main": [
+        [
+          {
+            "node": "Limit1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit1": {
+      "main": [
+        [
+          {
+            "node": "Call 'Lead Processor (per business)'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Lead Processor (per business)'": {
+      "main": [
+        [
+          {
+            "node": "loop one1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "tags": [],
+  "pinData": {}
+}
